@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ovid Vocab Mastery</title>
+    <style>
+        :root {
+            --bg: #f8f9fa;
+            --surface: #ffffff;
+            --primary: #4361ee;
+            --primary-hover: #3a53d0;
+            --text-main: #2b2d42;
+            --text-sec: #8d99ae;
+            --correct: #2ecc71;
+            --wrong: #e74c3c;
+            --border: #edf2f4;
+            --shadow: 0 10px 30px rgba(0,0,0,0.05);
+            --radius: 16px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+
+        body {
+            background-color: var(--bg); color: var(--text-main);
+            display: flex; flex-direction: column; align-items: center; min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* App Container */
+        .app-container {
+            width: 100%; max-width: 600px; padding: 20px;
+            display: flex; flex-direction: column; flex: 1;
+        }
+
+        /* Header */
+        header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 20px 0; margin-bottom: 20px; border-bottom: 2px solid var(--border);
+        }
+        .logo { font-size: 20px; font-weight: 800; color: var(--text-main); letter-spacing: -0.5px; }
+        .back-btn {
+            background: none; border: none; color: var(--text-sec); font-size: 16px;
+            font-weight: 600; cursor: pointer; transition: color 0.2s; display: none;
+        }
+        .back-btn:hover { color: var(--text-main); }
+
+        /* Screens */
+        .screen { display: none; flex-direction: column; animation: fadeIn 0.3s ease-out forwards; }
+        .screen.active { display: flex; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Headings & Text */
+        h1 { font-size: 28px; margin-bottom: 8px; font-weight: 700; }
+        p.subtitle { color: var(--text-sec); margin-bottom: 30px; font-size: 16px; }
+
+        /* Selection Cards */
+        .card-grid { display: grid; gap: 16px; }
+        .select-card {
+            background: var(--surface); border: 2px solid var(--border); border-radius: var(--radius);
+            padding: 24px; cursor: pointer; transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex; justify-content: space-between; align-items: center; box-shadow: var(--shadow);
+        }
+        .select-card:hover { border-color: var(--primary); transform: translateY(-3px); }
+        .select-card:active { transform: scale(0.97); }
+        .select-card h3 { font-size: 18px; margin-bottom: 4px; }
+        .select-card p { color: var(--text-sec); font-size: 14px; }
+        .select-card .icon { font-size: 24px; color: var(--primary); }
+
+        /* Progress Bar */
+        .progress-container { margin-bottom: 30px; }
+        .progress-bar { width: 100%; height: 10px; background: var(--border); border-radius: 10px; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--primary); width: 0%; transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        .progress-stats { display: flex; justify-content: space-between; margin-top: 8px; font-size: 14px; font-weight: 600; color: var(--text-sec); }
+
+        /* Learn Mode Elements */
+        .prompt-card {
+            background: var(--surface); padding: 40px 20px; border-radius: var(--radius);
+            text-align: center; box-shadow: var(--shadow); margin-bottom: 24px; border: 2px solid var(--border);
+        }
+        .prompt-text { font-size: 24px; font-weight: 700; color: var(--text-main); }
+        
+        .mc-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+        .btn-option {
+            background: var(--surface); border: 2px solid var(--border); border-radius: 12px; padding: 18px;
+            font-size: 16px; font-weight: 600; text-align: left; cursor: pointer; color: var(--text-main);
+            transition: all 0.15s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+        }
+        .btn-option:hover { background: #f8f9ff; border-color: #c7d2fe; }
+        .btn-option:active { transform: scale(0.98); }
+        .btn-option.correct { background: var(--correct); border-color: var(--correct); color: white; }
+        .btn-option.wrong { background: var(--wrong); border-color: var(--wrong); color: white; }
+
+        .type-container { display: flex; flex-direction: column; gap: 12px; }
+        .type-input {
+            width: 100%; padding: 18px; border: 2px solid var(--border); border-radius: 12px;
+            font-size: 18px; font-weight: 500; outline: none; transition: border-color 0.2s; box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+        }
+        .type-input:focus { border-color: var(--primary); }
+
+        .btn-primary {
+            background: var(--primary); color: white; border: none; padding: 18px; border-radius: 12px;
+            font-size: 16px; font-weight: 700; cursor: pointer; transition: all 0.2s; text-align: center; width: 100%;
+        }
+        .btn-primary:hover { background: var(--primary-hover); transform: translateY(-2px); box-shadow: 0 6px 15px rgba(67, 97, 238, 0.25); }
+        .btn-primary:active { transform: scale(0.98); }
+
+        .btn-ghost {
+            background: transparent; color: var(--text-sec); border: none; padding: 16px; border-radius: 12px;
+            font-size: 15px; font-weight: 600; cursor: pointer; transition: color 0.2s; text-align: center; width: 100%; margin-top: 10px;
+        }
+        .btn-ghost:hover { color: var(--text-main); background: var(--border); }
+
+        /* Feedback Area */
+        .feedback-area {
+            min-height: 24px; text-align: center; font-weight: 700; font-size: 16px;
+            margin: 16px 0; opacity: 0; transition: opacity 0.2s;
+        }
+        .feedback-area.show { opacity: 1; }
+        .text-correct { color: var(--correct); }
+        .text-wrong { color: var(--wrong); }
+
+        /* Flashcards */
+        .flashcard-area { perspective: 1000px; height: 350px; margin-bottom: 24px; }
+        .flashcard {
+            width: 100%; height: 100%; position: relative; transition: transform 0.5s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d; cursor: pointer; border-radius: var(--radius); box-shadow: var(--shadow);
+        }
+        .flashcard.flipped { transform: rotateY(180deg); }
+        .card-face {
+            position: absolute; width: 100%; height: 100%; backface-visibility: hidden; display: flex;
+            align-items: center; justify-content: center; padding: 30px; text-align: center; font-size: 28px;
+            font-weight: 700; background: var(--surface); border-radius: var(--radius); border: 2px solid var(--border);
+        }
+        .card-back { transform: rotateY(180deg); color: var(--primary); font-size: 24px; font-weight: 600; }
+        .flashcard-controls { display: flex; justify-content: space-between; align-items: center; }
+        .fc-btn { background: var(--border); color: var(--text-main); border: none; padding: 12px 24px; border-radius: 12px; font-weight: 700; cursor: pointer; transition: background 0.2s; }
+        .fc-btn:hover { background: #dce0e8; }
+        
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <button class="back-btn" id="btn-back" onclick="goHome()">&#8592; Back</button>
+        <div class="logo">VocabMaster.</div>
+        <div style="width: 50px;"></div> </header>
+
+    <div id="screen-home" class="screen active">
+        <h1>Select a Section</h1>
+        <p class="subtitle">Choose a vocabulary list to study.</p>
+        
+        <div class="card-grid">
+            <div class="select-card" onclick="selectSection('part1')">
+                <div>
+                    <h3>Part I: The Setting</h3>
+                    <p>Ovid, Metamorphoses VIII.616-634</p>
+                </div>
+                <div class="icon">&#8250;</div>
+            </div>
+            <div class="select-card" onclick="selectSection('part2')">
+                <div>
+                    <h3>Part II: Hospitable Prep</h3>
+                    <p>Ovid, Metamorphoses VIII.635-652</p>
+                </div>
+                <div class="icon">&#8250;</div>
+            </div>
+            <div class="select-card" onclick="selectSection('all')">
+                <div>
+                    <h3>All Vocabulary</h3>
+                    <p>Combined master list</p>
+                </div>
+                <div class="icon">&#8250;</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-mode" class="screen">
+        <h1 id="mode-title">Section Name</h1>
+        <p class="subtitle">How would you like to study?</p>
+        
+        <div class="card-grid">
+            <div class="select-card" onclick="startMode('learn')">
+                <div>
+                    <h3>Learn Mode</h3>
+                    <p>Spaced repetition with typing & multiple choice</p>
+                </div>
+                <div class="icon">&#127919;</div>
+            </div>
+            <div class="select-card" onclick="startMode('flashcards')">
+                <div>
+                    <h3>Flashcards</h3>
+                    <p>Classic flip cards for quick review</p>
+                </div>
+                <div class="icon">&#128214;</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-learn" class="screen">
+        <div class="progress-container">
+            <div class="progress-bar"><div class="progress-fill" id="learn-progress"></div></div>
+            <div class="progress-stats">
+                <span id="learn-mastered">Mastered: 0</span>
+                <span id="learn-remaining">Remaining: 0</span>
+            </div>
+        </div>
+
+        <div id="learn-active-area">
+            <div class="prompt-card">
+                <div class="prompt-text" id="learn-prompt">Definition goes here</div>
+            </div>
+
+            <div class="mc-grid hidden" id="learn-mc"></div>
+
+            <div class="type-container hidden" id="learn-type">
+                <input type="text" class="type-input" id="type-input" placeholder="Type the Latin term..." autocomplete="off">
+                <button class="btn-primary" onclick="checkTypedAnswer()">Submit Answer</button>
+            </div>
+
+            <div class="feedback-area" id="learn-feedback"></div>
+
+            <button class="btn-primary hidden" id="btn-continue" onclick="nextLearnItem()">Continue</button>
+            <button class="btn-ghost" id="btn-idk" onclick="handleDontKnow()">I don't know</button>
+        </div>
+
+        <div id="learn-complete-area" class="hidden" style="text-align: center; padding-top: 40px;">
+            <h1 style="font-size: 40px; margin-bottom: 20px;">🎉</h1>
+            <h1>Section Complete!</h1>
+            <p class="subtitle">You've mastered all terms in this section.</p>
+            <button class="btn-primary" onclick="goHome()">Back to Home</button>
+        </div>
+    </div>
+
+    <div id="screen-flashcard" class="screen">
+        <p class="subtitle" style="text-align: center; margin-bottom: 10px;" id="fc-counter">Card 1 of 10</p>
+        <div class="flashcard-area" onclick="flipCard()">
+            <div class="flashcard" id="fc-element">
+                <div class="card-face" id="fc-front">Term</div>
+                <div class="card-face card-back" id="fc-back">Definition</div>
+            </div>
+        </div>
+        <div class="flashcard-controls">
+            <button class="fc-btn" onclick="navCard(-1)">&#8592; Prev</button>
+            <button class="btn-ghost" style="width: auto; margin:0;" onclick="shuffleFlashcards()">Shuffle</button>
+            <button class="fc-btn" onclick="navCard(1)">Next &#8594;</button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // --- DATA ---
+    const vocabData = {
+        part1: [
+            {term: "Aevum, aevī, n.", def: "age"},
+            {term: "Aio, ais, ait, aiunt", def: "to say"},
+            {term: "Anus, anūs, f.", def: "old woman"},
+            {term: "Arvum, arvī, n.", def: "plowed field, territory"},
+            {term: "Haud", def: "not, not at all"},
+            {term: "Procul", def: "at a distance"},
+            {term: "Stagnum, stagnī, n.", def: "pool, lake"},
+            {term: "Superus, supera, superum", def: "above, pl. gods"},
+            {term: "Talis, tale", def: "of such a kind, such"},
+            {term: "Tellūs, telluris, f.", def: "ground, earth"}
+        ],
+        part2: [
+            {term: "Caelicola, caelicolae, m/f", def: "god/goddess"},
+            {term: "Fallo, fallere, fefelli, falsum", def: "to deceive, be mistaken, while away"},
+            {term: "Famulus, famulī, m.", def: "servant, slave"},
+            {term: "Fax, facis, f.", def: "torch"},
+            {term: "Focus, focī, m.", def: "hearth, fireplace"},
+            {term: "Levo, levāre, levāvī, levātum", def: "to lift, remove"},
+            {term: "Minuo, minuere, minuī, minutum", def: "to make smaller"},
+            {term: "Seco, secāre, secuī, sectum", def: "to cut, carve, detach"},
+            {term: "Sermo, sermonis, m.", def: "speech, talk"},
+            {term: "Siccus, sicca, siccum", def: "dry"},
+            {term: "Sus, suis, m/f", def: "pig"},
+            {term: "Tango, tangere, tetigī, tactum", def: "to touch"},
+            {term: "Textum, textī, n.", def: "cloth"}
+        ]
+    };
+
+    // --- STATE ---
+    let currentList = [];
+    let fullListRef = [];
+    let currentSectionName = "";
+    
+    // Learn State
+    let learnQueue = [];
+    let totalItems = 0;
+    let currentItem = null;
+
+    // Flashcard State
+    let fcIndex = 0;
+    let fcList = [];
+
+    // --- UTILS ---
+    function shuffle(array) {
+        let arr = [...array];
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    function extractBaseTerm(fullTerm) {
+        // Gets just the first word, stripping commas and macrons for flexible typing checks
+        return fullTerm.split(',')[0].trim().toLowerCase()
+            .normalize("NFD").replace(/[\u0300-\u036f]/g, ""); // removes macrons
+    }
+
+    // --- NAVIGATION ---
+    function showScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+        document.getElementById('btn-back').style.display = screenId === 'screen-home' ? 'none' : 'block';
+    }
+
+    function goHome() {
+        showScreen('screen-home');
+    }
+
+    function selectSection(sectionId) {
+        if (sectionId === 'all') {
+            currentList = [...vocabData.part1, ...vocabData.part2];
+            currentSectionName = "All Vocabulary";
+        } else {
+            currentList = [...vocabData[sectionId]];
+            currentSectionName = sectionId === 'part1' ? "Part I: The Setting" : "Part II: Hospitable Prep";
+        }
+        fullListRef = [...currentList];
+        document.getElementById('mode-title').innerText = currentSectionName;
+        showScreen('screen-mode');
+    }
+
+    function startMode(mode) {
+        if (mode === 'learn') {
+            initLearn();
+            showScreen('screen-learn');
+        } else {
+            initFlashcards();
+            showScreen('screen-flashcard');
+        }
+    }
+
+    // --- LEARN MODE LOGIC ---
+    function initLearn() {
+        learnQueue = shuffle([...currentList]);
+        totalItems = learnQueue.length;
+        
+        document.getElementById('learn-active-area').classList.remove('hidden');
+        document.getElementById('learn-complete-area').classList.add('hidden');
+        
+        updateProgress();
+        renderNextLearnItem();
+    }
+
+    function updateProgress() {
+        const mastered = totalItems - learnQueue.length;
+        const pct = (mastered / totalItems) * 100;
+        
+        document.getElementById('learn-progress').style.width = pct + '%';
+        document.getElementById('learn-mastered').innerText = `Mastered: ${mastered}`;
+        document.getElementById('learn-remaining').innerText = `Remaining: ${learnQueue.length}`;
+    }
+
+    function renderNextLearnItem() {
+        if (learnQueue.length === 0) {
+            document.getElementById('learn-active-area').classList.add('hidden');
+            document.getElementById('learn-complete-area').classList.remove('hidden');
+            document.getElementById('learn-progress').style.width = '100%';
+            return;
+        }
+
+        currentItem = learnQueue[0];
+        document.getElementById('learn-prompt').innerText = currentItem.def;
+        
+        // Reset UI
+        const feedback = document.getElementById('learn-feedback');
+        feedback.className = 'feedback-area';
+        feedback.innerHTML = '';
+        
+        document.getElementById('btn-continue').classList.add('hidden');
+        document.getElementById('btn-idk').classList.remove('hidden');
+
+        // 50/50 Chance between MC and Typing (if enough items for MC)
+        const isTyping = Math.random() > 0.5 || fullListRef.length < 4;
+
+        const mcGrid = document.getElementById('learn-mc');
+        const typeContainer = document.getElementById('learn-type');
+        const typeInput = document.getElementById('type-input');
+
+        if (isTyping) {
+            mcGrid.classList.add('hidden');
+            typeContainer.classList.remove('hidden');
+            typeInput.value = '';
+            typeInput.disabled = false;
+            typeInput.focus();
+            
+            // Handle Enter key
+            typeInput.onkeydown = (e) => {
+                if(e.key === 'Enter') checkTypedAnswer();
+            };
+        } else {
+            typeContainer.classList.add('hidden');
+            mcGrid.classList.remove('hidden');
+            
+            // Generate MC options
+            let options = [currentItem];
+            let pool = shuffle(fullListRef.filter(v => v.term !== currentItem.term));
+            options.push(pool[0], pool[1], pool[2]);
+            options = shuffle(options);
+
+            mcGrid.innerHTML = '';
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-option';
+                btn.innerText = opt.term;
+                btn.onclick = () => checkMCAnswer(btn, opt.term === currentItem.term);
+                mcGrid.appendChild(btn);
+            });
+        }
+    }
+
+    function checkMCAnswer(btn, isCorrect) {
+        // Disable all buttons
+        document.querySelectorAll('.btn-option').forEach(b => b.style.pointerEvents = 'none');
+        
+        if (isCorrect) {
+            btn.classList.add('correct');
+            processResult(true);
+        } else {
+            btn.classList.add('wrong');
+            // Highlight correct answer
+            document.querySelectorAll('.btn-option').forEach(b => {
+                if(b.innerText === currentItem.term) b.classList.add('correct');
+            });
+            processResult(false);
+        }
+    }
+
+    function checkTypedAnswer() {
+        const input = document.getElementById('type-input');
+        if(!input.value.trim()) return; // ignore empty submission
+        
+        input.disabled = true;
+        const userAnswer = input.value.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        const correctBase = extractBaseTerm(currentItem.term);
+        const correctFull = currentItem.term.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+        if (userAnswer === correctBase || correctFull.includes(userAnswer) && userAnswer.length > 3) {
+            input.style.borderColor = "var(--correct)";
+            processResult(true);
+        } else {
+            input.style.borderColor = "var(--wrong)";
+            processResult(false);
+        }
+    }
+
+    function handleDontKnow() {
+        document.querySelectorAll('.btn-option').forEach(b => b.style.pointerEvents = 'none');
+        document.getElementById('type-input').disabled = true;
+        processResult(false);
+    }
+
+    function processResult(isCorrect) {
+        const feedback = document.getElementById('learn-feedback');
+        feedback.classList.add('show');
+        
+        document.getElementById('btn-idk').classList.add('hidden');
+        const btnContinue = document.getElementById('btn-continue');
+        btnContinue.classList.remove('hidden');
+        btnContinue.focus(); // Easy keyboard navigation
+
+        if (isCorrect) {
+            feedback.innerHTML = `<span class="text-correct">Correct!</span>`;
+            learnQueue.shift(); // Remove from queue
+        } else {
+            feedback.innerHTML = `<span class="text-wrong">Incorrect.</span> Correct answer: <strong>${currentItem.term}</strong>`;
+            // Spaced Repetition: Push to end of queue so they see it again later
+            const item = learnQueue.shift();
+            learnQueue.push(item);
+        }
+        
+        updateProgress();
+    }
+
+    function nextLearnItem() {
+        const typeInput = document.getElementById('type-input');
+        typeInput.style.borderColor = "var(--border)";
+        renderNextLearnItem();
+    }
+
+    // Handle global Enter key to continue
+    document.addEventListener('keydown', function(event) {
+        if(event.key === 'Enter') {
+            const btnContinue = document.getElementById('btn-continue');
+            // Only trigger continue if the continue button is currently visible
+            if(!btnContinue.classList.contains('hidden')) {
+                nextLearnItem();
+            }
+        }
+    });
+
+    // --- FLASHCARD LOGIC ---
+    function initFlashcards() {
+        fcList = [...currentList];
+        fcIndex = 0;
+        updateFlashcardUI();
+    }
+
+    function shuffleFlashcards() {
+        fcList = shuffle([...currentList]);
+        fcIndex = 0;
+        updateFlashcardUI();
+    }
+
+    function updateFlashcardUI() {
+        const card = document.getElementById('fc-element');
+        card.classList.remove('flipped');
+        
+        // Brief delay to allow flip animation to reset before changing text
+        setTimeout(() => {
+            document.getElementById('fc-front').innerText = fcList[fcIndex].term;
+            document.getElementById('fc-back').innerText = fcList[fcIndex].def;
+            document.getElementById('fc-counter').innerText = `Card ${fcIndex + 1} of ${fcList.length}`;
+        }, 150);
+    }
+
+    function flipCard() {
+        document.getElementById('fc-element').classList.toggle('flipped');
+    }
+
+    function navCard(direction) {
+        fcIndex += direction;
+        if (fcIndex < 0) fcIndex = fcList.length - 1; // loop back
+        if (fcIndex >= fcList.length) fcIndex = 0;   // loop forward
+        updateFlashcardUI();
+    }
+
+</script>
+</body>
+</html>
